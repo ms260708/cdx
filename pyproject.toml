@@ -1,0 +1,14 @@
+[project]
+name = "cdx"
+version = "0.1.0"
+description = "Enhanced cd with auto-mkdir for absolute/~/ paths"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "licoded" }]
+
+[project.scripts]
+cdx = "cdx:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
