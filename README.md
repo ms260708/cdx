@@ -7,6 +7,12 @@ When the target doesn't exist, `cdx` auto-creates the missing directories:
 - missing ≤ `AUTO_THRESHOLD` (default `2`) levels → created silently
 - more than that → prompts `y/N`
 
+A target counts as "existing" when it's on disk **or** zoxide has a match for
+it (`zoxide query -l` returns non-empty; zoxide only returns directories that
+still exist on disk). So `cdx` won't auto-create a near-duplicate of a
+directory zoxide already knows — the shell's `cd` to the literal path fails
+instead. If zoxide isn't installed, cdx falls back to plain filesystem checks.
+
 Relative paths are **not** auto-created by default (flip `AUTO_CREATE_RELATIVE`
 in `cdx/__init__.py` to enable).
 

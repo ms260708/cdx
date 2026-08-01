@@ -15,9 +15,14 @@ Design notes:
       Expand later to cover relative paths via a config flag.
     - AUTO_THRESHOLD controls how many missing levels are auto-created
       without asking. Levels beyond this trigger a y/N prompt.
+    - Existence check: a target counts as existing if it's on disk OR
+      zoxide has a match for it (`zoxide query -l` returns non-empty).
+      zoxide only returns dirs that still exist on disk, so this mostly
+      prevents auto-creating near-duplicates of dirs zoxide knows.
 """
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -43,6 +48,30 @@ def _oldpwd() -> str:
 
 def _pwd() -> str:
     return os.environ.get("PWD", os.getcwd())
+
+
+def _zoxide_known(target: str) -> bool:
+    """True if zoxide has a match for *target*.
+
+    `zoxide query -l` always exits 0, so existence is judged purely by
+    whether stdout is empty. Note zoxide only returns dirs that still
+    exist on disk (stale DB entries are filtered out). Returns False
+    when zoxide is missing or errors out, so cdx degrades to plain
+    filesystem behavior.
+    """
+    if not target:
+        # an empty query matches everything in zoxide's database
+        return False
+    try:
+        result = subprocess.run(
+            ["zoxide", "query", "-l", "--", target],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return bool(result.stdout.strip())
 
 
 def resolve_target(arg: str) -> str:
@@ -152,8 +181,8 @@ def main() -> None:
     original_arg = args[0] if args else ""
     target = resolve_target(original_arg)
 
-    # ── path exists → done ──
-    if os.path.isdir(target):
+    # ── path exists (on disk or known to zoxide) → done ──
+    if os.path.isdir(target) or _zoxide_known(target):
         print(target)
         return
 
